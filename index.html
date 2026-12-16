@@ -74,6 +74,7 @@ function clean(html){const d=new DOMParser().parseFromString('<div>'+html+'</div
  (function walk(n){for(const c of [...n.childNodes]){if(c.nodeType===1){if(!OK[c.tagName]){c.replaceWith(...c.childNodes);continue}for(const a of [...c.attributes])if(a.name!=='style')c.removeAttribute(a.name);if(/url\(|expression/i.test(c.getAttribute('style')||''))c.removeAttribute('style');walk(c)}else if(c.nodeType!==3)c.remove()}})(d);return d.innerHTML}
 function fmtDay(at){const d=new Date(at.replace(' ','T'));return `${d.getMonth()+1}월 ${d.getDate()}일 (${'일월화수목금토'[d.getDay()]})`}
 const hm=at=>at.slice(11,16);
+const PCB={ksh35370:'작업컴NE',tiamoksh:'작업컴NE'},pcOf=p=>p.pc||PCB[p.blog]||'희경컴';
 const hkey=p=>p.at.replace(/\D/g,'').slice(4,12)+'-'+String(p.blog).replace(/[^A-Za-z0-9]/g,'');
 let DONE=ls.get('done',{}),UNDO='',FOLD={};
 const getDone=id=>DONE[id]||null;
@@ -91,7 +92,7 @@ function renderList(){POST=null;history.replaceState(null,'',location.pathname+l
  const allDone=k=>G[k].every(x=>getDone(x.id));
  let day='';for(const p of L){const k=gk(p);if(k!==day){day=k;h+=`<div class="day">${esc(k)} · ${G[k].length}편</div>`;if(allDone(k))h+=`<button class="row done" data-fold="${esc(k)}" style="cursor:pointer"><span class="time">${FOLD[k]?'▾':'▸'}</span><span><span class="ttl">${G[k].length}편 모두 복붙 끝</span><br><span class="blog">${FOLD[k]?'누르면 접힙니다':'누르면 펼쳐집니다'}</span></span><span class="chip dn">발행 끝 ✓</span></button>`}
   if(allDone(k)&&!FOLD[k])continue;const dn=getDone(p.id);
-  h+=dn?`<div class="row done"><span class="time">${esc(hm(p.at))}</span><span><span class="blog">${esc(p.blog)} · ${esc(dn.at)} 끝냄</span><br><span class="ttl">${esc(p.title)}</span></span><span class="rr"><span class="chip dn">발행 끝 ✓ · 열리지 않음</span><button class="undo" data-undo="${esc(p.id)}">${UNDO===p.id?'한 번 더 누르면 취소':'끝냄 취소'}</button></span></div>`:`<button class="row" data-open="${esc(p.id)}"><span class="time">${esc(hm(p.at))}</span><span><span class="blog">${esc(p.blog)} · 사진 ${esc(p.photos)}장</span><br><span class="ttl">${esc(p.title)}</span></span><span class="chip">붙여넣기 전</span></button>`}
+  h+=dn?`<div class="row done"><span class="time">${esc(hm(p.at))}</span><span><span class="blog">${esc(pcOf(p))} · ${esc(p.blog)} · ${esc(dn.at)} 끝냄</span><br><span class="ttl">${esc(p.title)}</span></span><span class="rr"><span class="chip dn">발행 끝 ✓ · 열리지 않음</span><button class="undo" data-undo="${esc(p.id)}">${UNDO===p.id?'한 번 더 누르면 취소':'끝냄 취소'}</button></span></div>`:`<button class="row" data-open="${esc(p.id)}"><span class="time">${esc(hm(p.at))}</span><span><span class="blog"><b>${esc(pcOf(p))}</b> · ${esc(p.blog)} · 사진 ${esc(p.photos)}장</span><br><span class="ttl">${esc(p.title)}</span></span><span class="chip">붙여넣기 전</span></button>`}
  app.innerHTML=h}
 async function imgURL(s){if(IMG[s.blob])return IMG[s.blob];const b=await get(s.blob);IMG[s.blob]=URL.createObjectURL(new Blob([b],{type:/\.png$/i.test(s.file)?'image/png':'image/jpeg'}));return IMG[s.blob]}
 async function pngOf(s){if(PNG[s.blob])return PNG[s.blob];PNG[s.blob]=(async()=>{const u=await imgURL(s);const im=new Image();im.src=u;await im.decode();const c=document.createElement('canvas');c.width=im.naturalWidth;c.height=im.naturalHeight;c.getContext('2d').drawImage(im,0,0);return await new Promise(r=>c.toBlob(r,'image/png'))})();PNG[s.blob].catch(()=>{delete PNG[s.blob]});return PNG[s.blob]}
@@ -118,7 +119,7 @@ function footBox(){const F=footInfo();const th=n=>`<span class="th" data-img="${
 function renderPost(){const p=POST,S=p.steps,dn=getDone(p.id);const IM=S.filter(s=>s.t==='img');const FI=footInfo().imgs;
  const side=`<div class="side">
  <button class="back" data-act="list">← 목록으로</button>
- <div class="box"><div class="blog">${esc(p.blog)} · 희경컴</div><div class="time" style="font-size:22px">${esc(fmtDay(p.at))} ${esc(hm(p.at))} 예약</div><div class="note">${esc(p.approved)}</div></div>
+ <div class="box"><div class="blog">${esc(p.blog)} · <b>${esc(pcOf(p))}에서 발행</b></div><div class="time" style="font-size:22px">${esc(fmtDay(p.at))} ${esc(hm(p.at))} 예약</div><div class="note">${esc(p.approved)}</div></div>
  ${footBox()}
  <div class="box"><h2>네이버 글쓰기 화면을 연 뒤 순서대로 누르고 Ctrl+V</h2>
  <div class="line"><button class="pri ${GOT.title?'got':''}" data-act="title">1. 큰제목 복사${GOT.title?' ✓':''}</button></div>
